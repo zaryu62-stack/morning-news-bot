@@ -1,0 +1,36 @@
+# 6단계: 매일 아침 GitHub 서버에서 main.py를 자동 실행한다
+name: Morning News Briefing
+
+on:
+  schedule:
+    # GitHub의 cron은 UTC 기준이다. 한국 시간(KST) = UTC + 9시간
+    # 23:45 UTC = 한국 시간 08:45
+    # 정각은 실행이 몰려 늦어지기 쉬워서, 15분 일찍 시작해 9시 무렵 도착하게 했다
+    - cron: "45 23 * * *"
+  workflow_dispatch: # Actions 탭에서 수동 실행 버튼으로 테스트할 수 있게 한다
+
+jobs:
+  send-briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # 혹시 멈추면 10분 뒤 강제 종료
+
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 라이브러리 설치
+        run: pip install -r requirements.txt
+
+      - name: 아침 브리핑 실행
+        env:
+          # .env 대신 GitHub Secrets에 저장한 값을 환경변수로 넣어준다
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python main.py
